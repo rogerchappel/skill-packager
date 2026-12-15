@@ -1,4 +1,4 @@
-import { constants, accessSync, existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from "node:fs";
+import { constants, accessSync, existsSync, mkdirSync, writeFileSync, readFileSync, statSync, lstatSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 export const requiredFiles = ["SKILL.md", "skill.json", "examples/basic.md", "tests/basic.test.md"];
@@ -28,7 +28,7 @@ function preflightScaffold(dir) {
 
     let stats;
     try {
-      stats = statSync(path);
+      stats = lstatSync(path);
     } catch {
       throw new Error(`cannot replace scaffold path ${file}: path could not be inspected`);
     }
