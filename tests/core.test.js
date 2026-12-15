@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { requiredFiles, scaffoldSkill, validateSkill } from "../src/index.js";
@@ -175,6 +175,27 @@ test("force preflights every destination before replacing scaffold files", () =>
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }
+});
+
+test("force rejects symlinked scaffold destinations without changing external targets", () => {
+  const root = mkdtempSync(join(tmpdir(), "skill-packager-symlink-"));
+  const dir = join(root, "skill");
+  const outside = join(root, "outside.md");
+  try {
+    scaffoldSkill(dir, "original");
+    writeFileSync(outside, "external sentinel\n");
+    rmSync(join(dir, "SKILL.md"));
+    symlinkSync(outside, join(dir, "SKILL.md"));
+
+    assert.throws(
+      () => scaffoldSkill(dir, "replacement", { force: true }),
+      /cannot replace scaffold path SKILL.md: destination must be a regular file/,
+    );
+    assert.equal(readFileSync(outside, "utf8"), "external sentinel\n");
+    assert.equal(readFileSync(join(dir, "skill.json"), "utf8"), JSON.stringify({ name: "original", version: "0.1.0" }, null, 2) + "\n");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
