@@ -35,7 +35,7 @@ Before replacing anything, `--force` verifies that every existing scaffold desti
 
 `check` is read-only: it never repairs or generates files. It requires those four paths to be readable regular files and `skill.json` to be a JSON object with non-empty string `name` and `version` fields.
 
-Both successful commands print one JSON validation object to standard output. There is no Markdown output mode or output-path option. Validation failures are printed as JSON in the `failures` array and make the command exit with status 1; invalid packages do not produce filesystem or JSON stack traces.
+Both successful commands print one JSON validation object to standard output. The JSON report is the only supported renderer: there is no Markdown output mode, alternate format, or output-path option. Validation failures use the same JSON shape and make the CLI exit with status 1. Validation failures are printed as JSON in the `failures` array and make the command exit with status 1; invalid packages do not produce filesystem or JSON stack traces.
 
 ```json
 {
@@ -51,6 +51,10 @@ Both successful commands print one JSON validation object to standard output. Th
 ## Examples
 
 See [examples/basic.md](examples/basic.md), the fixture-backed tests in [tests/core.test.js](tests/core.test.js), and the executable documentation tests in [tests/cli-docs.test.js](tests/cli-docs.test.js).
+
+## Report formats
+
+`init` and `check` emit the same deterministic JSON validation object to stdout. The object contains `ok`, `missing`, `failures`, and `warnings`; diagnostics identify the affected relative path and a stable code. Output is not written to a report file, and there is no Markdown renderer. The CLI documentation tests parse the output as JSON and verify that `check` leaves the package unchanged.
 
 ## Limitations
 
