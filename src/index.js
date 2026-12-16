@@ -6,7 +6,16 @@ export const requiredFiles = ["SKILL.md", "skill.json", "examples/basic.md", "te
 function preflightScaffold(dir) {
   for (const file of requiredFiles) {
     const path = join(dir, file);
-    if (!existsSync(path)) {
+    let pathStats;
+    try {
+      pathStats = lstatSync(path);
+    } catch (error) {
+      if (error?.code !== "ENOENT" && error?.code !== "ENOTDIR") {
+        throw new Error(`cannot inspect scaffold path ${file}: path could not be inspected`);
+      }
+    }
+
+    if (!pathStats) {
       let parent = dirname(path);
       while (!existsSync(parent)) parent = dirname(parent);
       let parentStats;
@@ -26,13 +35,7 @@ function preflightScaffold(dir) {
       continue;
     }
 
-    let stats;
-    try {
-      stats = lstatSync(path);
-    } catch {
-      throw new Error(`cannot replace scaffold path ${file}: path could not be inspected`);
-    }
-    if (!stats.isFile()) {
+    if (!pathStats.isFile()) {
       throw new Error(`cannot replace scaffold path ${file}: destination must be a regular file`);
     }
     try {
