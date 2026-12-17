@@ -54,7 +54,7 @@ See [examples/basic.md](examples/basic.md), the fixture-backed tests in [tests/c
 
 ## Report formats
 
-`init` and `check` emit the same deterministic JSON validation object to stdout. The object contains `ok`, `missing`, `failures`, and `warnings`; diagnostics identify the affected relative path and a stable code. Output is not written to a report file, and there is no Markdown renderer. The CLI documentation tests parse the output as JSON and verify that `check` leaves the package unchanged.
+`check <dir> --format json|markdown` selects the report rendered to stdout; omitting the option preserves the original JSON bytes. JSON contains `ok`, `missing`, `failures`, and `warnings`. Markdown summarizes the result, missing paths, failures with stable codes, and warnings. Neither format writes a report file, and `check` remains read-only. Executable documentation tests cover valid and invalid reports and ensure invalid formats do not change files.
 
 ## Limitations
 

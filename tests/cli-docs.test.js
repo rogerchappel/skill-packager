@@ -86,3 +86,41 @@ test("force reports an unusable destination without partially replacing the pack
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("check Markdown renderer matches exact valid and invalid reports without writing", () => {
+  const root = mkdtempSync(join(tmpdir(), "skill-packager-markdown-"));
+  const valid = join(root, "valid");
+  const invalid = join(root, "invalid");
+  try {
+    assert.equal(run("init", valid, "--name", "demo").status, 0);
+    assert.equal(run("init", invalid, "--name", "demo").status, 0);
+    rmSync(join(invalid, "examples/basic.md"));
+    writeFileSync(join(invalid, "skill.json"), "{broken");
+    const beforeValid = contents(valid);
+    const beforeInvalid = contents(invalid);
+    const json = run("check", valid);
+    const jsonExplicit = run("check", valid, "--format", "json");
+    const markdown = run("check", valid, "--format", "markdown");
+    assert.equal(jsonExplicit.stdout, json.stdout);
+    assert.equal(markdown.status, 0);
+    assert.equal(markdown.stdout, "# Skill check: OK\n\n- **OK:** true\n\n## Failures\n- None\n\n## Warnings\n- None\n");
+    const bad = run("check", invalid, "--format", "markdown");
+    assert.equal(bad.status, 1);
+    assert.equal(bad.stdout, "# Skill check: FAILED\n\n- **OK:** false\n- **Missing paths:** examples/basic.md\n\n## Failures\n- `examples/basic.md` (missing): required file is missing\n- `skill.json` (invalid_json): manifest contains invalid JSON\n\n## Warnings\n- None\n");
+    assert.deepEqual(contents(valid), beforeValid);
+    assert.deepEqual(contents(invalid), beforeInvalid);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("invalid report formats fail without changing package files", () => {
+  const root = mkdtempSync(join(tmpdir(), "skill-packager-format-"));
+  try {
+    assert.equal(run("init", root, "--name", "demo").status, 0);
+    const before = contents(root);
+    const result = run("check", root, "--format", "html");
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /Error: invalid format: html/);
+    assert.deepEqual(contents(root), before);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
